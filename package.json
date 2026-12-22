@@ -1,0 +1,19 @@
+{
+  "name": "genrebot-serverless",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node scripts/check.js",
+    "configure": "node scripts/configure.js",
+    "update": "node scripts/update.js",
+    "privacy-check": "node scripts/privacy-check.js"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "0.3.0"
+  },
+  "version": "2.1.0"
+}

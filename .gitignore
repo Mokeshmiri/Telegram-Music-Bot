@@ -1,0 +1,20 @@
+.tgcloud/
+.env
+.env.*
+node_modules/
+allowed_users*.txt
+*.sqlite*
+*.db
+*.log
+.DS_Store
+private/
+*.local.json
+# Never commit credentials or runtime exports
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+*.sqlite3
+coverage/
