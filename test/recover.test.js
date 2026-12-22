@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { recover, directCheck } from '../scripts/recover.js';
+import { recover } from '../scripts/recover.js';
 import { api, db, sql } from './mock.js';
 await import('../tgcloud/schema.js');
 const {default:inspect} = await import('../tgcloud/tasks/inspect.js');
@@ -16,45 +16,62 @@ test('database check remains available during a Bot API 401', async () => {
     assert.equal(await inspect({health:true}), 'GenreBotHealth/ready/401');
   } finally { api.getMe = saved; }
 });
+
 const healthy = 'url: https://example.invalid/private\nallowed updates: message, callback_query\n✓ in sync with your deployed handlers';
-const direct = async () => ({status:200,json:async()=>({ok:true,result:{is_bot:true,username:'DemoBot'}})});
-async function simulate(ids, state, request = direct) {
-  const output = [], calls = [];
-  await recover('@DemoBot', {
+const empty = 'url: (none set)\nexpected url: https://example.invalid/private';
+
+function simulate(identity, status, after = healthy) {
+  const calls = [], output = [];
+  const ok = recover('@DemoBot', {
     run: (...args) => {
       calls.push(args);
-      if (args[0]==='run') return 'GenreBotHealth/ready/' + ids.shift();
-      if (args[0]==='webhook' && args[1]==='sync') state=healthy;
-      return state;
+      if (args[0] === 'run') return 'GenreBotHealth/' + identity;
+      if (args[1] === 'sync') status = after;
+      return status;
     },
-    ask:async()=> '123:test_secret', request, say:x=>output.push(x),
+    say: line => output.push(line),
   });
-  assert.doesNotMatch(JSON.stringify({calls,output}), /test_secret|example.invalid/);
-  return {calls, summary:output.at(-1)};
+  assert.doesNotMatch(output.join(' '), /example.invalid/);
+  return { ok, calls, summary: output.at(-1) };
 }
-test('distinguishes runtime authorization failure without touching the webhook',async()=>{
-  const x = await simulate(['401','401'],healthy);
-  assert.match(x.summary, /BotSupport/);
-  assert.ok(x.calls.every(c=>c[0]==='run'));
+
+test('runtime 401 stops before webhook inspection without a credential prompt', () => {
+  const result = simulate('ready/401', healthy);
+  assert.equal(result.ok, false);
+  assert.match(result.summary, /Serverless getMe = 401/);
+  assert.deepEqual(result.calls, [['run', 'tasks/inspect', '{"health":true}']]);
 });
-test('syncs missing delivery only after recovery and preserves pending updates',async()=>{
-  const x = await simulate(['401','demobot'],'url: (none set)\nexpected url: https://example.invalid');
-  assert.match(x.summary,/Delivery ready/);
-  assert.deepEqual(x.calls.slice(-3),[['webhook'],['webhook','sync'],['webhook']]);
+
+test('missing delivery is restored and rechecked without dropping updates', () => {
+  const result = simulate('ready/DemoBot', empty);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.calls.slice(1), [['webhook'], ['webhook', 'sync'], ['webhook']]);
+  assert.equal(simulate('ready/DemoBot', empty, empty).ok, false);
 });
-test('does not replace another webhook or touch an unverified or healthy bot',async()=>{
-  for (const [ids,status] of [[['otherbot'],healthy],[['demobot'],healthy],
-    [['demobot'],'url: https://example.invalid\nexpected url: https://example.invalid/other'],
-    [['demobot'],'unknown']]) {
-    const x = await simulate(ids,status);
-    assert.ok(!x.calls.some(c=>c.includes('sync')));
+
+test('healthy bot needs no writes and incomplete or external setups are left alone', () => {
+  for (const [identity, status, ok] of [
+    ['ready/otherbot', healthy, false],
+    ['incomplete/DemoBot', healthy, false],
+    ['ready/DemoBot', healthy, true],
+    ['ready/DemoBot', healthy + '\nexpected url: https://example.invalid/other', false],
+    ['ready/DemoBot', 'url: https://example.invalid/unknown', false],
+    ['ready/DemoBot', 'unknown', false],
+  ]) {
+    const result = simulate(identity, status);
+    assert.equal(result.ok, ok);
+    assert.ok(!result.calls.some(c => c.includes('sync')));
   }
 });
-test('direct API diagnostics suppress secrets and decline CLI tokens', async()=>{
-  assert.equal(await directCheck('app123:fake','demobot',direct),'wrong format');
-  assert.equal(await directCheck('123:fake','demobot',async()=>{throw Error('fake');}),'network error');
-  assert.equal(await directCheck('123:fake','demobot',async()=>({status:401})),'HTTP 401');
-  assert.equal(await directCheck('123:fake','otherbot',direct),'different bot');
-  const x = await simulate(['401'],healthy,async()=>({status:401}));
-  assert.equal(x.calls.length,1);
+
+test('recovery distinguishes absent credentials and redacts CLI exceptions', () => {
+  for (const error of ['No CLI access token', 'Unauthorized', 'timeout']) {
+    const log = [];
+    assert.equal(recover('@DemoBot', {
+      run: () => { throw Error(error + ' private-detail'); },
+      say: line => log.push(line),
+    }), false);
+    assert.doesNotMatch(log.join(' '), /private-detail/);
+    if (error === 'No CLI access token') assert.match(log[0], /login/);
+  }
 });

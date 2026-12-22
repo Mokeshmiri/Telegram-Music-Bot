@@ -1,7 +1,6 @@
 // Upgrade an initialized bot. Keep the existing CLI snapshot for optimistic concurrency checks.
-import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
-import { cli, sanitize } from './check.js';
+import { ask, cli, delivery, sanitize } from './cli.js';
 
 const current = (out) => out.includes('No schema changes. Database is in sync');
 const appFiles = [
@@ -70,32 +69,12 @@ export async function upgrade({ run = cli, ask, say = console.log }) {
   const menus = run('run', 'tasks/menus', JSON.stringify({ bot }));
   if (!menus.includes('Menus verified for @' + bot))
     throw Error('Could not confirm the command menu.');
-  const delivery = run('webhook');
-  if (
-    !/✓ in sync/.test(delivery) ||
-    !delivery
-      .split('\n')
-      .some(
-        (line) =>
-          /allowed updates:/.test(line) &&
-          /\bmessage\b/.test(line) &&
-          /\bcallback_query\b/.test(line),
-      )
-  )
+  if (!delivery(run('webhook')).ready)
     throw Error('Menus are saved. Review npx tgcloud webhook privately before testing.');
   say('Updated @' + bot + '. Open its private chat, send /start, then try /admin.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const ask = async (prompt) => {
-    if (!process.stdin.isTTY) return '';
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
-    try {
-      return (await rl.question(prompt)).trim();
-    } finally {
-      rl.close();
-    }
-  };
   try {
     await upgrade({ ask });
   } catch (e) {

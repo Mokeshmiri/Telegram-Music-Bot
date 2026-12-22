@@ -26,7 +26,7 @@ function simulate({
       return 'OK';
     }
     if (args[0] === 'webhook')
-      return 'allowed updates: message, callback_query\n✓ in sync with your deployed handlers';
+      return 'url: https://telegram.invalid\nallowed updates: message, callback_query\n✓ in sync with your deployed handlers';
     if (args[0] === 'push') return 'OK';
     throw Error('Unexpected invocation');
   };
