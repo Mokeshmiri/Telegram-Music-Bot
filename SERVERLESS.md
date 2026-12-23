@@ -31,6 +31,26 @@ The script checks the linked ID and calls Telegram directly to verify the bot an
 
 `Serverless fetch = OK` confirms that the direct request worked inside Telegram. It does not repair the SDK or prove incoming delivery. A webhook shown as `set` may still point to the wrong service.
 
+### Temporary receiving mode during a native 401
+
+Use this only for an initialized bot with no webhook, a failing native SDK and a successful HTTPS probe. Stop other pollers first. Check that you trust all code and administrators in the linked project.
+
+```sh
+npm run relay -- @YourBot
+```
+
+**Read the prompt before typing `ENABLE`.** The worker needs the current Bot API token after your computer shuts down. It stores a readable copy in Telegram KV for seven days. Anyone able to run project code can read it. Telegram may retain request logs. The script accepts the token only at the hidden prompt. It never writes the token to Git, a schedule or queued task arguments.
+
+The installer verifies identity, checks for a webhook and tests `getUpdates` before publishing. It installs the worker and a one-minute restart schedule without changing the database schema. Pending updates can trigger real bot actions. The worker uses four-second long polling, queues its next run and passes updates to the existing handlers. It claims each update before dispatch so a crash can lose a reply. Check the channel before resubmitting music. A conflict or invalid token stops polling.
+
+`Relay = ready` means a cloud poll succeeded. Verify `/start`, `/admin` and a button in Telegram. The terminal can then close. To renew during an ongoing outage, run the start command again before seven days elapse. After expiry the schedule checks for a token but cannot poll.
+
+| Command | Effect |
+| --- | --- |
+| `npm run relay -- @YourBot status` | Read the recent polling status. |
+| `npm run relay -- @YourBot restore` | Once native access returns, verify the managed webhook, remove the token and remove the restart schedule. |
+| `npm run relay -- @YourBot stop` | Remove the temporary token and restart schedule even during an outage. One request may still be in flight. |
+
 ## Update an existing bot
 
 ```sh

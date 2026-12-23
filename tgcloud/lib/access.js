@@ -1,4 +1,5 @@
-import { db, api } from 'sdk';
+import { db } from 'sdk';
+import { api } from './telegram.js';
 import { sql } from 'sdk/db';
 import { admin, button as b, log, member, name, notify, send, stale } from './common.js';
 import { view, back, clean, identity, profile, activity } from './ui.js';

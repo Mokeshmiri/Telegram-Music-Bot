@@ -7,7 +7,7 @@ import { askPassword } from '../node_modules/@tgcloud/cli/src/utils/prompt.js';
 const task = 'tasks/probe';
 const sources = { [task]: readFileSync(new URL('./probe-task.js', import.meta.url), 'utf8') };
 
-async function hiddenInput(prompt) {
+export async function hiddenInput(prompt) {
   // Disable echo before the CLI helper writes its prompt, even for an instant paste.
   process.stdin.setRawMode(true);
   try {

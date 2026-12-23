@@ -1,4 +1,5 @@
-import { api, db, tasks } from 'sdk';
+import { db, tasks } from 'sdk';
+import { api } from '../lib/telegram.js';
 import { sql } from 'sdk/db';
 
 export default async function broadcast({ id, cursor = 0 }) {

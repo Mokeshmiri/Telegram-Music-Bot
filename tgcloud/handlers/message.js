@@ -1,5 +1,6 @@
 import { sql } from 'sdk/db';
-import { api, db } from 'sdk';
+import { db } from 'sdk';
+import { api } from '../lib/telegram.js';
 import {
   active,
   admin,

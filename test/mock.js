@@ -96,3 +96,26 @@ export const api = {
     return { message_id: copies.length };
   },
 };
+
+// Simulate Telegram KV and outbound HTTP without a network connection.
+export const values = new Map(), lifetimes = new Map();
+export const kv = {
+  async get(key) { return values.get(key) ?? null; },
+  async set(key, value, options = {}) {
+    values.set(key, value);
+    lifetimes.set(key, options.ttl);
+  },
+  async add(key, value, options) {
+    if (values.has(key)) return false;
+    await this.set(key, value, options);
+    return true;
+  },
+  async compareAndSwap(key, old, value, options) {
+    if (values.get(key) !== old) return { ok: false };
+    await this.set(key, value, options);
+    return { ok: true };
+  },
+  async delete(key) { return values.delete(key); },
+};
+export const http = { request: () => { throw Error('Unexpected HTTP request'); } };
+export const fetch = (...args) => http.request(...args);

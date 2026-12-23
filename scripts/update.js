@@ -11,6 +11,7 @@ const appFiles = [
   'tgcloud/lib/owner.js',
   'tgcloud/lib/people.js',
   'tgcloud/lib/ui.js',
+  'tgcloud/lib/telegram.js',
   'tgcloud/handlers/callback_query.js',
   'tgcloud/handlers/message.js',
   'tgcloud/tasks/broadcast.js',

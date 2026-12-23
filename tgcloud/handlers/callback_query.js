@@ -1,4 +1,4 @@
-import { api } from 'sdk';
+import { api } from '../lib/telegram.js';
 import { active, admin, member, send, settings, stale } from '../lib/common.js';
 import { change, invite, list, panel, person, report, request } from '../lib/access.js';
 import { genres, musicAction, selectGenre, disableGenre } from '../lib/music.js';

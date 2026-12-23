@@ -9,6 +9,7 @@
     "test": "node --test test/*.test.js",
     "check": "node scripts/check.js",
     "recover": "node scripts/recover.js",
+    "relay": "node scripts/relay.js",
     "probe": "node scripts/probe.js",
     "configure": "node scripts/configure.js",
     "update": "node scripts/update.js",

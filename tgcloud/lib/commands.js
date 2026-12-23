@@ -1,4 +1,4 @@
-import { api } from 'sdk';
+import { api } from './telegram.js';
 import { admin } from './common.js';
 const items = [
   ['start', 'Open the main menu'],
