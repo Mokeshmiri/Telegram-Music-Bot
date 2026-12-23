@@ -23,6 +23,14 @@ This uses the saved CLI login. It checks the database, calls `getMe` inside Tele
 
 Keep credentials, IDs and webhook URLs out of screenshots. Recovery does not deploy code, import members or request a Bot API token. Reinstalling the schema cannot repair an authorization error.
 
+### Optional 401 diagnostic
+
+Run `npm run probe -- @YourBot` in a trusted, interactive terminal. If the native SDK returns 401, the hidden prompt accepts the **current Bot API token**. Press Return to skip. Never put the token in a command, source file, screenshot or chat.
+
+The script checks the linked ID and calls Telegram directly to verify the bot and inspect webhook presence. It then sends the token in the request body to a single isolated Telegram Cloud test. That task uses HTTPS to call Telegram's `getMe`. The script saves no token, writes no data and publishes no code. Telegram may retain request logs. Skip the test if that is unacceptable.
+
+`Serverless fetch = OK` confirms that the direct request worked inside Telegram. It does not repair the SDK or prove incoming delivery. A webhook shown as `set` may still point to the wrong service.
+
 ## Update an existing bot
 
 ```sh
